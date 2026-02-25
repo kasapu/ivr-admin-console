@@ -1,0 +1,243 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum MessageType {
+  BROADCAST
+  STATE_LOCAL
+}
+
+enum MessageStatus {
+  DRAFT
+  TEST
+  PROD
+}
+
+enum Language {
+  EN
+  ES
+  FR
+  OTHER
+}
+
+enum Channel {
+  IVR
+  WEB
+  MOBILE
+  ALL
+}
+
+enum HooType {
+  REGULAR
+  HOLIDAY
+  SPECIAL
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum PhoneCategory {
+  ENERGY_ASSISTANCE
+  HOME_SOLUTIONS
+  GENERAL
+  EMERGENCY
+  BILLING
+  OUTAGE
+  CUSTOMER_SERVICE
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Message {
+  id          String        @id @default(cuid())
+  title       String
+  type        MessageType
+  state       String?
+  language    Language      @default(EN)
+  channel     Channel       @default(IVR)
+  content     String        @db.Text
+  audioFile   String?
+  priority    Int           @default(0)
+  status      MessageStatus @default(DRAFT)
+  startDate   DateTime?
+  endDate     DateTime?
+  hoursStart  String?
+  hoursEnd    String?
+  timezone    String        @default("America/New_York")
+  tags        String[]
+  version     Int           @default(1)
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdBy   String
+  updatedBy   String?
+
+  versions    MessageVersion[]
+  approvals   ApprovalRequest[]
+
+  @@index([state, status])
+  @@index([type, status])
+  @@index([priority])
+  @@index([startDate, endDate])
+}
+
+model MessageVersion {
+  id        String   @id @default(cuid())
+  messageId String
+  version   Int
+  snapshot  Json
+  createdAt DateTime @default(now())
+  createdBy String
+
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, version])
+  @@index([messageId])
+}
+
+model Queue {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  state       String?
+  timezone    String   @default("America/New_York")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+
+  hoursOfOperation HoursOfOperation[]
+
+  @@unique([name, state])
+  @@index([state, isActive])
+}
+
+model HoursOfOperation {
+  id            String     @id @default(cuid())
+  queueId       String
+  state         String?
+  dayOfWeek     DayOfWeek?
+  openTime      String?
+  closeTime     String?
+  timezone      String     @default("America/New_York")
+  type          HooType    @default(REGULAR)
+  effectiveDate DateTime?
+  expiryDate    DateTime?
+  label         String?
+  isClosed      Boolean    @default(false)
+  version       Int        @default(1)
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  createdBy     String
+  updatedBy     String?
+
+  queue    Queue                    @relation(fields: [queueId], references: [id])
+  versions HoursOfOperationVersion[]
+
+  @@index([queueId, state, type])
+  @@index([dayOfWeek, type])
+}
+
+model HoursOfOperationVersion {
+  id               String          @id @default(cuid())
+  hooId            String
+  version          Int
+  snapshot         Json
+  createdAt        DateTime        @default(now())
+  createdBy        String
+
+  hoursOfOperation HoursOfOperation @relation(fields: [hooId], references: [id], onDelete: Cascade)
+
+  @@unique([hooId, version])
+  @@index([hooId])
+}
+
+model PhoneNumber {
+  id               String        @id @default(cuid())
+  number           String
+  label            String
+  category         PhoneCategory
+  state            String?
+  description      String?       @db.Text
+  activeFrom       DateTime?
+  activeTo         DateTime?
+  isReadToCustomer Boolean       @default(false)
+  notes            String?       @db.Text
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  createdBy        String
+  updatedBy        String?
+
+  @@index([category, state])
+  @@index([isActive])
+  @@index([isReadToCustomer, isActive])
+}
+
+model ApprovalRequest {
+  id          String         @id @default(cuid())
+  entityType  String
+  entityId    String
+  fromStatus  String
+  toStatus    String
+  requestedBy String
+  approvedBy  String?
+  notes       String?        @db.Text
+  rejectReason String?       @db.Text
+  status      ApprovalStatus @default(PENDING)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  message     Message?       @relation(fields: [entityId], references: [id])
+
+  @@index([entityType, entityId, status])
+  @@index([requestedBy, status])
+  @@index([status])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  action      String
+  before      Json?
+  after       Json?
+  diff        Json?
+  actor       String
+  actorIp     String?
+  actorEmail  String?
+  environment String   @default("production")
+  changeNote  String?
+  timestamp   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actor, timestamp])
+  @@index([timestamp])
+  @@index([entityType, timestamp])
+}
+
+model State {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  timezone  String   @default("America/New_York")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,102 @@
+{
+  "realm": "ivr-realm",
+  "enabled": true,
+  "displayName": "IVR Admin Console",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "accessTokenLifespan": 3600,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      { "name": "ivr-admin", "description": "Full administrative access" },
+      { "name": "ivr-editor", "description": "Can create and edit content (Business User)" },
+      { "name": "ivr-approver", "description": "Can approve promotion requests" },
+      { "name": "ivr-readonly", "description": "Read-only access" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ivr-frontend",
+      "name": "IVR Admin Frontend",
+      "enabled": true,
+      "publicClient": true,
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://localhost"
+      ],
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:3000/*"
+      },
+      "defaultClientScopes": ["openid", "profile", "email", "roles"],
+      "optionalClientScopes": ["address", "phone"]
+    },
+    {
+      "clientId": "ivr-backend",
+      "name": "IVR Admin Backend",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@company.com",
+      "firstName": "System",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "admin123", "temporary": false }],
+      "realmRoles": ["ivr-admin"],
+      "clientRoles": {}
+    },
+    {
+      "username": "editor",
+      "email": "editor@company.com",
+      "firstName": "Business",
+      "lastName": "Editor",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "editor123", "temporary": false }],
+      "realmRoles": ["ivr-editor"],
+      "clientRoles": {}
+    },
+    {
+      "username": "approver",
+      "email": "approver@company.com",
+      "firstName": "Content",
+      "lastName": "Approver",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "approver123", "temporary": false }],
+      "realmRoles": ["ivr-approver"],
+      "clientRoles": {}
+    },
+    {
+      "username": "viewer",
+      "email": "viewer@company.com",
+      "firstName": "Read",
+      "lastName": "Only",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "viewer123", "temporary": false }],
+      "realmRoles": ["ivr-readonly"],
+      "clientRoles": {}
+    }
+  ]
+}
