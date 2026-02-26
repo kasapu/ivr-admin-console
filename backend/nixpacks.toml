@@ -1,0 +1,16 @@
+# Railway Nixpacks build config for NestJS backend
+# This is used when Railway builds from the /backend root directory.
+
+[phases.install]
+# Install ALL deps (including devDeps) so ts-node is available for the seed script
+cmds = ["npm ci"]
+
+[phases.build]
+cmds = [
+  "npx prisma generate",
+  "npm run build"
+]
+
+[start]
+# Run DB migrations + optional seed, then start the compiled app
+cmd = "sh docker-entrypoint.sh"
